@@ -1,5 +1,5 @@
 
-const WHATSAPP_NUMBER = "919335589103, 7348374165";
+const WHATSAPP_NUMBER = "919335589103";
 
 const defaultProducts = [
   {
