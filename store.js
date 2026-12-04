@@ -1,115 +1,146 @@
 
-const products = [
+const WHATSAPP_NUMBER = "919335589103, 7348374165";
+
+const defaultProducts = [
   {
     id: 1,
     name: "Personalized Resin Keychain",
     category: "Resin Art",
+    description: "Beautiful handmade personalized keychain.",
     price: 299,
-    description: "A beautiful custom name keychain."
+    image: ""
   },
   {
     id: 2,
-    name: "Resin Photo Frame",
-    category: "Keepsakes",
+    name: "Resin Name Frame",
+    category: "Personalized Gifts",
+    description: "A special handmade name frame.",
     price: 799,
-    description: "Preserve your favourite memories."
+    image: ""
   },
   {
     id: 3,
-    name: "Customized Name Plate",
-    category: "Personalized Gifts",
-    price: 999,
-    description: "A handcrafted personalized creation."
-  },
-  {
-    id: 4,
-    name: "Resin Jewellery Set",
-    category: "Resin Art",
+    name: "Custom Resin Keepsake",
+    category: "Keepsakes",
+    description: "A timeless gift made specially for you.",
     price: 599,
-    description: "Elegant handmade resin jewellery."
+    image: ""
   }
 ];
 
-let cart = [];
+let products = JSON.parse(
+  localStorage.getItem("luxeoraProducts") || "null"
+) || defaultProducts;
+
+let cart = JSON.parse(
+  localStorage.getItem("luxeoraCart") || "[]"
+);
 
 const money = amount =>
-  "₹" + amount.toLocaleString("en-IN");
+  "₹" + Number(amount).toLocaleString("en-IN");
+
+function saveData() {
+  localStorage.setItem("luxeoraProducts", JSON.stringify(products));
+  localStorage.setItem("luxeoraCart", JSON.stringify(cart));
+}
 
 function renderProducts() {
   const container = document.getElementById("products");
   if (!container) return;
 
+  if (!products.length) {
+    container.innerHTML = "<p>No products available yet.</p>";
+    return;
+  }
+
   container.innerHTML = products.map(product => `
-    <article class="product-card">
-      <div class="product-image">
-        <span>${product.category}</span>
+    <article class="product">
+      <div class="product-photo">
+        ${
+          product.image
+            ? `<img src="${product.image}" alt="${product.name}">`
+            : `<span class="placeholder">Luxeora Creations</span>`
+        }
       </div>
       <div class="product-info">
-        <p>${product.category}</p>
+        <small>${product.category || "Handcrafted"}</small>
         <h3>${product.name}</h3>
-        <p>${product.description}</p>
-        <strong>${money(product.price)}</strong>
-        <button class="gold-btn full" onclick="addToCart(${product.id})">
-          Add to Bag
-        </button>
+        <p>${product.description || ""}</p>
+        <div class="product-bottom">
+          <strong>${money(product.price)}</strong>
+          <button class="add-btn" onclick="addToCart(${Number(product.id)})">
+            ADD TO BAG
+          </button>
+        </div>
       </div>
     </article>
   `).join("");
 }
 
 function addToCart(id) {
-  const product = products.find(item => item.id === id);
+  const product = products.find(p => Number(p.id) === Number(id));
   if (!product) return;
 
-  const existing = cart.find(item => item.id === id);
+  const item = cart.find(p => Number(p.id) === Number(id));
 
-  if (existing) {
-    existing.quantity++;
+  if (item) {
+    item.quantity++;
   } else {
-    cart.push({ ...product, quantity: 1 });
+    cart.push({...product, quantity: 1});
   }
 
+  saveData();
   renderCart();
-  updateCount();
-}
-
-function updateCount() {
-  const count = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const element = document.getElementById("cartCount");
-  if (element) element.textContent = count;
-}
-
-function renderCart() {
-  const container = document.getElementById("cartItems");
-  const totalElement = document.getElementById("cartTotal");
-
-  if (container) {
-    container.innerHTML = cart.length
-      ? cart.map(item => `
-        <div class="cart-item">
-          <div>
-            <strong>${item.name}</strong>
-            <p>${money(item.price)} × ${item.quantity}</p>
-          </div>
-          <button type="button" onclick="removeFromCart(${item.id})">
-            Remove
-          </button>
-        </div>
-      `).join("")
-      : "<p>Your bag is empty.</p>";
-  }
-
-  const total = cart.reduce(
-    (sum, item) => sum + item.price * item.quantity, 0
-  );
-
-  if (totalElement) totalElement.textContent = money(total);
+  alert("Product added to your bag!");
 }
 
 function removeFromCart(id) {
-  cart = cart.filter(item => item.id !== id);
+  cart = cart.filter(p => Number(p.id) !== Number(id));
+  saveData();
   renderCart();
-  updateCount();
+}
+
+function changeQuantity(id, amount) {
+  const item = cart.find(p => Number(p.id) === Number(id));
+  if (!item) return;
+
+  item.quantity += amount;
+
+  if (item.quantity <= 0) {
+    removeFromCart(id);
+    return;
+  }
+
+  saveData();
+  renderCart();
+}
+
+function renderCart() {
+  const count = document.getElementById("cartCount");
+  const items = document.getElementById("cartItems");
+  const total = document.getElementById("cartTotal");
+
+  const quantity = cart.reduce((sum, p) => sum + p.quantity, 0);
+  const amount = cart.reduce(
+    (sum, p) => sum + Number(p.price) * p.quantity, 0
+  );
+
+  if (count) count.textContent = quantity;
+  if (total) total.textContent = money(amount);
+
+  if (items) {
+    items.innerHTML = cart.map(p => `
+      <div class="cart-line">
+        <div>
+          <strong>${p.name}</strong>
+          <p>${money(p.price)} × ${p.quantity}</p>
+          <button onclick="changeQuantity(${p.id}, -1)">−</button>
+          <button onclick="changeQuantity(${p.id}, 1)">+</button>
+        </div>
+        <button onclick="removeFromCart(${p.id})">Remove</button>
+      </div>
+    `).join("") || "<p>Your bag is empty.</p>";
+  }
 }
 
 function toggleCart() {
@@ -117,20 +148,73 @@ function toggleCart() {
   document.getElementById("scrim")?.classList.toggle("show");
 }
 
-document.getElementById("checkout")?.addEventListener("submit", function(event) {
-  event.preventDefault();
+const checkout = document.getElementById("checkout");
 
-  if (!cart.length) {
-    alert("Your bag is empty. Please add a product first.");
-    return;
-  }
+if (checkout) {
+  checkout.addEventListener("submit", function(event) {
+    event.preventDefault();
 
-  alert("Your cart is ready. WhatsApp order details and payment integration still need to be configured by the owner.");
-});
+    if (!cart.length) {
+      alert("Your bag is empty!");
+      return;
+    }
+
+    if (WHATSAPP_NUMBER === "91XXXXXXXXXX") {
+      alert("Please add your WhatsApp number in store.js first.");
+      return;
+    }
+
+    const form = new FormData(checkout);
+
+    const name = form.get("name");
+    const phone = form.get("phone");
+    const address = form.get("address");
+
+    const orderItems = cart.map(p =>
+      `${p.name} x ${p.quantity} = ${money(p.price * p.quantity)}`
+    ).join("\n");
+
+    const total = cart.reduce(
+      (sum, p) => sum + p.price * p.quantity, 0
+    );
+
+    const message =
+`NEW ORDER - LUXEORA CREATIONS
+
+Customer: ${name}
+Phone: ${phone}
+Address: ${address}
+
+Products:
+${orderItems}
+
+Total: ${money(total)}
+
+Payment preference: ${form.get("paymentMethod")}`;
+
+    window.open(
+      "https://wa.me/" + WHATSAPP_NUMBER +
+      "?text=" + encodeURIComponent(message),
+      "_blank"
+    );
+  });
+}
+
+const customLink = document.getElementById("customLink");
+
+if (customLink) {
+  customLink.href =
+    "https://wa.me/" + WHATSAPP_NUMBER +
+    "?text=" + encodeURIComponent(
+      "Hello Luxeora Creations! I want to request a custom order."
+    );
+}
 
 const year = document.getElementById("year");
 if (year) year.textContent = new Date().getFullYear();
 
+const phones = document.getElementById("phones");
+if (phones) phones.textContent = "Contact us on WhatsApp";
+
 renderProducts();
 renderCart();
-updateCount();
